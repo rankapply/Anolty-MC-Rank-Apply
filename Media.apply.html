@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anolty MC | Rank Apply</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif}
+body{background:radial-gradient(circle at top,#3b0707,#09090b 80%);color:#fff;margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:15px}
+.box{background:#121216;border:1px solid #991b1b;border-radius:14px;padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:0 0 25px rgba(220,38,38,.25)}
+h1{color:#ef4444;margin:6px 0 14px;letter-spacing:1.5px}
+input,select{width:100%;padding:10px;margin:6px 0;border-radius:7px;border:1px solid #3f3f46;background:#09090b;color:#fff}
+button{width:100%;padding:11px;border:none;border-radius:7px;font-weight:bold;cursor:pointer;margin-top:8px;color:#fff;background:#dc2626}
+button:hover{background:#b91c1c}
+.sec{background:#27272a}
+.card{background:#18181b;border:1px solid #3f3f46;padding:14px;border-radius:10px;margin-bottom:10px;text-align:left}
+.req{background:#18181b;border-left:4px solid #ef4444;padding:12px;border-radius:8px;text-align:left;margin:10px 0}
+.hide{display:none}
+.acc{color:#4ade80;font-weight:bold;margin:6px 0}.den{color:#f87171;font-weight:bold;margin:6px 0 2px}.pen{color:#facc15;font-weight:bold;margin:6px 0}
+.rsn{font-size:13px;color:#fca5a5;background:#2a0a0a;padding:8px;border-radius:6px;margin:6px 0;border-left:3px solid #ef4444}
+</style>
+</head>
+<body>
+<div class="box">
+  <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+    <rect x="4" y="4" width="56" height="56" rx="14" fill="#1f0707" stroke="#ef4444" stroke-width="3"/>
+    <path d="M18 22L23 14L32 20L41 14L46 22H18Z" fill="#ef4444"/>
+    <text x="32" y="42" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">AMC</text>
+  </svg>
+  <h1>ANOLTY MC</h1>
+
+  <div id="auth">
+    <input id="u" placeholder="Username">
+    <input id="p" type="password" placeholder="Password">
+    <button onclick="auth('in')">Sign In</button>
+    <button class="sec" onclick="auth('up')">Create Account</button>
+  </div>
+
+  <div id="dash" class="hide">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px">
+      <b id="wTxt" style="color:#f87171"></b>
+      <button onclick="logout()" style="width:auto;padding:5px 10px;margin:0;font-size:12px">Logout</button>
+    </div>
+
+    <div id="vRanks">
+      <div class="card"><b style="color:#f87171">MEDIA RANK</b><div id="bMedia"></div></div>
+      <div class="card"><b style="color:#f87171">STREAMER RANK</b><div id="bStream"></div></div>
+      <button class="sec" onclick="render()">Refresh Status</button>
+    </div>
+
+    <div id="vReq" class="hide">
+      <div class="req"><b id="rTitle" style="color:#f87171"></b><ul id="rList" style="padding-left:18px;margin:8px 0 0;line-height:1.6"></ul></div>
+      <button onclick="show('vForm')">Apply Now</button>
+      <button class="sec" onclick="show('vRanks')">Back</button>
+    </div>
+
+    <div id="vForm" class="hide" style="text-align:left">
+      <input id="fDisc" placeholder="Discord Username">
+      <input id="fIgn" placeholder="Minecraft IGN">
+      <input id="fYt" placeholder="YouTube Channel Link">
+      <label style="font-size:13px">Do you meet all requirements?</label>
+      <select id="fReq"><option>Yes</option><option>No</option></select>
+      <button onclick="send()">Submit Application</button>
+      <button class="sec" onclick="show('vRanks')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB = ""; // Online ke liye Firebase URL dalein, warna khali chhor dein
+let cur = null, rank = "";
+
+const getDB = async () => DB ? (await (await fetch(DB + "/users.json")).json()) || {} : JSON.parse(localStorage.getItem("amc_db") || "{}");
+const saveDB = async (u, d) => {
+  if (!DB) { let a = await getDB(); a[u] = d; localStorage.setItem("amc_db", JSON.stringify(a)); }
+  else await fetch(DB + "/users/" + u + ".json", { method: "PUT", body: JSON.stringify(d) });
+};
+
+function show(id) {
+  ["vRanks", "vReq", "vForm"].forEach(x => document.getElementById(x).classList.add("hide"));
+  document.getElementById(id).classList.remove("hide");
+}
+
+async function auth(type) {
+  const u = document.getElementById("u").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+  const p = document.getElementById("p").value.trim();
+  if (!u || !p) return alert("Enter Username & Password!");
+  const db = await getDB();
+  if (type === "up") {
+    if (db[u]) return alert("Username already exists!");
+    await saveDB(u, { pass: p });
+  } else {
+    if (!db[u] || db[u].pass !== p) return alert("Invalid Username or Password!");
+  }
+  cur = u;
+  document.getElementById("auth").classList.add("hide");
+  document.getElementById("dash").classList.remove("hide");
+  document.getElementById("wTxt").innerText = "Player: " + cur;
+  render();
+}
+
+function logout() {
+  cur = null;
+  document.getElementById("p").value = "";
+  document.getElementById("dash").classList.add("hide");
+  document.getElementById("auth").classList.remove("hide");
+}
+
+async function render() {
+  show("vRanks");
+  const d = (await getDB())[cur] || {};
+  drawCard("media", "bMedia", d.media, "Apply for Media Rank");
+  drawCard("stream", "bStream", d.stream, "Apply for Streamer Rank");
+}
+
+function drawCard(type, elId, app, btnTxt) {
+  const el = document.getElementById(elId);
+  if (!app) el.innerHTML = `<button onclick="openReq('${type}')">${btnTxt}</button>`;
+  else if (app.st === "Accepted") el.innerHTML = `<p class="acc">${type === 'media' ? 'Media' : 'Streamer'} Rank Application Accepted!</p>`;
+  else if (app.st === "Denied") {
+    const rsnHtml = app.rsn ? `<div class="rsn"><b>Reason:</b> ${app.rsn}</div>` : "";
+    el.innerHTML = `<p class="den">Application Denied</p>${rsnHtml}<button onclick="openReq('${type}')">Apply Again</button>`;
+  } else el.innerHTML = `<p class="pen">Application Sent (Pending)</p>`;
+}
+
+function openReq(type) {
+  rank = type;
+  show("vReq");
+  document.getElementById("rTitle").innerText = type === "media" ? "Media Rank Requirements" : "Streamer Rank Requirements";
+  document.getElementById("rList").innerHTML = type === "media"
+    ? "<li>1K+ Subscribers</li><li>1 Lakh+ Total Views</li><li>At least 1 video on AnoltyMC</li>"
+    : "<li>1K+ Subscribers</li><li>1 Lakh+ Total Views</li><li>3+ Live Streams on AnoltyMC (30+ mins each)</li>";
+}
+
+async function send() {
+  const disc = document.getElementById("fDisc").value.trim(), ign = document.getElementById("fIgn").value.trim(), yt = document.getElementById("fYt").value.trim();
+  if (!disc || !ign || !yt) return alert("Fill all details!");
+  const db = await getDB(), uData = db[cur] || { pass: "" };
+  uData[rank] = { disc, ign, yt, req: document.getElementById("fReq").value, st: "Pending", rsn: "" };
+  await saveDB(cur, uData);
+  alert("Your application has been sent!");
+  render();
+}
+</script>
+</body>
+</html>
